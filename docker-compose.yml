@@ -1,0 +1,24 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - CORS_ORIGINS=http://localhost:3000
+      - MODEL_BUNDLE_DIR=/app/model_bundle
+      - STORAGE_DIR=/app/storage
+      - ALLOW_DEMO_FALLBACK=true
+    volumes:
+      - ./backend/model_bundle:/app/model_bundle:ro
+      - ./backend/storage:/app/storage
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend

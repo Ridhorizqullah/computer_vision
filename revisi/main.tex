@@ -1,0 +1,334 @@
+% =====================================================================
+%  Laporan Progres & Tinjauan Pustaka Penelitian (versi revisi)
+%  Siap diunggah ke Overleaf: main.tex + references.bib
+%  Compiler: pdfLaTeX  |  Bibliografi: BibTeX (gaya IEEE / ieeetr)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{array,booktabs,longtable,tabularx,multirow}
+\usepackage{pdflscape}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+% --- Istilah Bahasa Indonesia (tanpa paket babel agar portabel) ---
+\renewcommand{\refname}{Daftar Pustaka}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\renewcommand{\contentsname}{Daftar Isi}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\definecolor{tema}{gray}{0.90}
+\definecolor{kami}{RGB}{226,239,218}
+
+\title{\textbf{Laporan Progres \& Tinjauan Pustaka Penelitian}\\[0.4em]
+\large Deteksi Kantuk Pengemudi Berbasis Visi Komputer dan\\
+Pembelajaran Mendalam \textit{Spatio-Temporal}}
+\author{Muhammad Ridho Rizqullah (20230140131) \and Muhammad Irfan Fauzi (20230140136)}
+\date{}
+
+\begin{document}
+\maketitle
+
+% =====================================================================
+\section*{Identitas Anggota Kelompok}
+\begin{center}
+\begin{tabular}{clll}
+\toprule
+\textbf{No} & \textbf{Nama Lengkap} & \textbf{NIM} & \textbf{Peran}\\
+\midrule
+1 & Muhammad Ridho Rizqullah & 20230140131 & Ketua Kelompok\\
+2 & Muhammad Irfan Fauzi    & 20230140136 & Anggota\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Usulan Topik Penelitian}
+\textbf{Judul:} \emph{Sistem Deteksi Dini Kantuk Pengemudi \textit{Real-Time} Berbasis Fusi Fitur Geometris Wajah (EAR/MAR/PERCLOS) dan Representasi Visual MobileNetV2 dengan Pemodelan Temporal GRU}
+
+% =====================================================================
+\section{Latar Belakang Masalah}
+
+Kecelakaan lalu lintas masih menjadi masalah kesehatan publik global. Laporan WHO tahun 2023 mencatat sekitar 1,19 juta kematian akibat kecelakaan lalu lintas setiap tahun, dengan proporsi terbesar (28\%) terjadi di kawasan WHO Asia Tenggara \cite{WHO2023}. Kantuk saat berkendara (\textit{driver drowsiness}) merupakan salah satu faktor yang kontribusinya sering tidak terdeteksi: studi naturalistik berbasis kamera dasbor terhadap 3.593 pengemudi menemukan kantuk terlibat pada sekitar 9,5\% kecelakaan, jauh di atas estimasi resmi sebesar 1--2\% \cite{Owens2018}, dan estimasi terbaru menyebutkan sekitar 17,6\% kecelakaan fatal di Amerika Serikat pada 2017--2021 melibatkan pengemudi yang mengantuk \cite{Tefft2024}.
+
+Metode deteksi berbasis sinyal fisiologis seperti EEG, ECG, dan EMG mampu mencapai akurasi tinggi \cite{Mora2026,You2027}, tetapi sensornya menempel di tubuh pengemudi sehingga tidak praktis untuk kendaraan harian. Tinjauan komparatif terbaru juga menunjukkan bahwa kinerja sistem deteksi kantuk tidak hanya ditentukan algoritma, tetapi juga oleh beban sensor, kondisi akuisisi, dan protokol evaluasi \cite{Peker2026}. Karena itu, pendekatan non-intrusif berbasis kamera kabin menjadi alternatif yang lebih aplikatif.
+
+Penelitian berbasis citra yang ada umumnya terbagi menjadi dua kelompok. Kelompok pertama memakai CNN atau detektor ringan untuk mengklasifikasikan status mata per \textit{frame}, misalnya CNN kustom dengan ambang EAR \cite{El-Nabi2025}, MobileNetV2 dengan \textit{transfer learning} \cite{Rajput2025}, YOLOv8 pada Jetson Xavier NX dengan metrik PERCLOS \cite{Caiza2026}, serta \textit{facial landmark} dengan LightGBM atau YOLOv5 \cite{Asdyo2023,Kanigoro2024}. Kelompok kedua memodelkan dinamika temporal dengan arsitektur \textit{hybrid}, misalnya CNN--Transformer dengan fitur EAR/MAR \cite{Bouyer2026}, ViT--LSTM \cite{Paul2026}, CNN--GRU \cite{Mahapatra2026}, dan CNN--ViT paralel \cite{Venkateswarlu2025} (rincian pada Tabel~\ref{tab:litrev}).
+
+Kedua kelompok tersebut masih menyisakan kekurangan. Model per-\textit{frame} ringan mencapai akurasi di atas 98\% pada satu dataset \cite{El-Nabi2025,Rajput2025}, tetapi keputusan kantuk diambil dengan aturan ambang (EAR/PERCLOS) yang tidak dipelajari dari data sekuensial. Sebaliknya, model temporal berbasis ViT memiliki beban komputasi yang lebih besar untuk perangkat kabin \cite{Paul2026,Venkateswarlu2025}, sementara tinjauan pustaka menekankan kebutuhan CNN ringan untuk komputasi tepi serta risiko bias data dan \textit{overfitting} \cite{Rabbi2026}. Di sisi evaluasi, kinerja model cenderung turun ketika diuji lintas domain \cite{Li2026} atau dengan validasi \textit{subject-independent} yang ketat---contohnya akurasi 0,680 pada studi fusi multimodal ringan \cite{Ye2026}---sehingga akurasi tinggi pada satu dataset belum menjamin ketahanan di dunia nyata.
+
+Berdasarkan hal tersebut, penelitian ini mengusulkan arsitektur \textit{dual-branch} ringan yang memadukan representasi visual dari MobileNetV2 \cite{Sandler2018} dengan fitur geometris terukur dari MediaPipe Face Mesh \cite{Kartynnik2019}---yaitu \textit{Eye Aspect Ratio} (EAR) \cite{Soukupova2016}, \textit{Mouth Aspect Ratio} (MAR), dan pola kedipan---lalu memprosesnya dengan \textit{Gated Recurrent Unit} (GRU) \cite{Cho2014} untuk mempelajari transisi dari kondisi waspada menuju mengantuk. Model dievaluasi dengan protokol \textit{subject-independent}, dipisahkan per kondisi (siang, malam, berkacamata), dan diukur efisiensinya (FPS, jumlah parameter).
+
+Kontribusi yang diharapkan adalah (1) prototipe deteksi kantuk non-intrusif yang ringan sekaligus temporal, (2) bukti empiris kontribusi fusi fitur geometris dan pemodelan temporal melalui studi ablasi, serta (3) laporan kinerja yang lebih jujur terhadap kondisi lintas subjek dan pencahayaan.
+
+% =====================================================================
+\section{Rumusan Masalah dan Tujuan}
+\begin{center}
+\begin{tabular}{L{0.46\textwidth}L{0.46\textwidth}}
+\toprule
+\textbf{Rumusan Masalah} & \textbf{Tujuan}\\
+\midrule
+RM1. Bagaimana merancang arsitektur \textit{dual-branch} ringan (MobileNetV2 + fitur EAR/MAR/kedipan) dengan GRU untuk mengklasifikasikan kondisi waspada/mengantuk pada sekuens video? &
+T1. Merancang dan mengimplementasikan arsitektur tersebut beserta \textit{pipeline} prapemrosesan berbasis MediaPipe Face Mesh.\\
+\addlinespace
+RM2. Seberapa besar kontribusi fusi fitur geometris dan pemodelan temporal dibandingkan model per-\textit{frame} dan aturan ambang EAR/PERCLOS? &
+T2. Mengukur peningkatan F1, AUC, dan \textit{false alarm rate} melalui studi ablasi terhadap tiga \textit{baseline}.\\
+\addlinespace
+RM3. Bagaimana ketahanan dan efisiensi model pada evaluasi \textit{subject-independent} serta kondisi malam dan berkacamata? &
+T3. Mengevaluasi model per kondisi dan lintas dataset, serta mengukur FPS, latensi, dan jumlah parameter.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Gambaran Input dan Output Sistem}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Input:} sekuens \textit{frame} video pengemudi (NTHU-DDD, YawDD) dan citra mata statis (MRL Eye) untuk pra-latih cabang visual. Pada setiap \textit{frame} dilakukan deteksi \textit{landmark} wajah dengan MediaPipe Face Mesh untuk memotong ROI mata ($224\times224$ piksel) serta menghitung EAR, MAR, dan indikator kedipan.
+\item \textbf{Output:} (a) probabilitas kondisi \emph{Waspada} vs \emph{Mengantuk} per jendela $T$ \textit{frame}; (b) metrik pendukung: jumlah \textit{frame} mata tertutup beruntun, skor PERCLOS \cite{Dinges1998}, dan indikator menguap berbasis MAR; (c) peringatan visual dan log deteksi. Ambang durasi penutupan mata (hipotesis awal $\geq$0,8 detik) diperlakukan sebagai \emph{hiperparameter} yang dikalibrasi pada data validasi, bukan nilai tetap.
+\end{itemize}
+
+% =====================================================================
+\section{Dataset yang Akan Digunakan}
+\begin{center}
+\small
+\begin{tabular}{L{2.6cm}L{6.4cm}L{5.4cm}}
+\toprule
+\textbf{Dataset} & \textbf{Karakteristik} & \textbf{Peran dalam Penelitian}\\
+\midrule
+MRL Eye \cite{Fusek2018} & 84.898 citra mata dari 37 subjek; variasi pencahayaan, kacamata, refleksi, status terbuka/tertutup. \url{https://mrl.cs.vsb.cz/eyedataset} & Pra-latih (\textit{fine-tuning}) cabang visual MobileNetV2 untuk status mata. Tidak dipakai untuk GRU karena bukan data sekuensial.\\
+\addlinespace
+NTHU-DDD \cite{Weng2016} & Video 36 partisipan dalam berbagai kondisi: tanpa kacamata, berkacamata, kacamata hitam, malam hari, dan malam + kacamata. & Pelatihan dan evaluasi utama model temporal; pembagian data per subjek serta evaluasi per kondisi.\\
+\addlinespace
+YawDD \cite{Abtahi2014} & Video pengemudi dari kamera dasbor dan kaca spion; perilaku normal, berbicara, dan menguap. & Validasi fitur MAR (menguap vs berbicara) dan uji lintas dataset untuk \textit{false alarm}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textit{Catatan:} akses NTHU-DDD perlu diajukan kepada pengelola dataset; ketersediaannya harus dipastikan sejak awal.
+
+% =====================================================================
+\section{Arsitektur Sistem yang Diusulkan}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  node distance=0.5cm and 0.35cm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=0.9cm, text width=2.05cm, fill=white},
+  pre/.style={box, fill=blue!6},
+  vis/.style={box, fill=orange!10},
+  geo/.style={box, fill=green!8},
+  tmp/.style={box, fill=purple!8},
+  outp/.style={box, fill=red!8},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[pre] (in) {Sekuens \textit{frame}\\(NTHU-DDD / YawDD)};
+\node[pre, right=of in] (mp) {MediaPipe\\Face Mesh\\(468 \textit{landmark})};
+\node[vis, above right=0.25cm and 0.6cm of mp] (roi) {ROI mata\\$224\times224$};
+\node[vis, right=of roi] (mnv) {MobileNetV2\\(pra-latih MRL)\\$\rightarrow$ \textit{embedding}};
+\node[geo, below right=0.25cm and 0.6cm of mp] (geo) {EAR, MAR,\\indikator kedipan};
+\node[geo, right=of geo] (norm) {Normalisasi\\per subjek};
+\node[tmp, right=0.6cm of $(mnv)!0.5!(norm)$] (cat) {Konkatenasi\\fitur per \textit{frame}};
+\node[tmp, below=2.3cm of cat] (gru) {GRU\\(jendela $T$ \textit{frame})};
+\node[outp, left=0.7cm of gru] (head) {Dense + Sigmoid\\$P(\mathrm{Mengantuk})$};
+\node[outp, left=0.7cm of head] (alert) {Logika peringatan\\$P>\tau$ atau\\PERCLOS $>\theta$};
+\draw[arr] (in) -- (mp);
+\draw[arr] (mp) |- (roi);
+\draw[arr] (mp) |- (geo);
+\draw[arr] (roi) -- (mnv);
+\draw[arr] (geo) -- (norm);
+\draw[arr] (mnv) -| (cat);
+\draw[arr] (norm) -| (cat);
+\draw[arr] (cat.east) -- ++(0.3,0) |- (gru.east);
+\draw[arr] (gru) -- (head);
+\draw[arr] (head) -- (alert);
+\end{tikzpicture}
+\caption{Arsitektur \textit{dual-branch} ringan: cabang visual (oranye) dan cabang geometris (hijau) difusikan per \textit{frame}, lalu dipelajari pola temporalnya oleh GRU (ungu).}
+\label{fig:arsitektur}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Tahap 1 -- Akuisisi \& prapemrosesan:} ekstraksi \textit{frame} (dengan pemilihan \textit{keyframe} untuk mengurangi redundansi), deteksi \textit{landmark}, pemotongan ROI mata, normalisasi piksel ke $[0,1]$, dan perhitungan deret waktu EAR/MAR.
+\item \textbf{Tahap 2 -- Fusi \textit{dual-branch}:} \textit{embedding} MobileNetV2 dari ROI mata digabungkan dengan vektor fitur geometris pada setiap \textit{frame}.
+\item \textbf{Tahap 3 -- Pemodelan temporal \& peringatan:} GRU memproses jendela $T$ \textit{frame} untuk menghasilkan probabilitas kantuk; peringatan dipicu bila probabilitas melewati $\tau$ pada beberapa jendela berturut-turut atau PERCLOS melewati $\theta$.
+\end{itemize}
+
+\subsection*{Rancangan Eksperimen}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{\textit{Baseline}:} (B1) aturan ambang EAR/PERCLOS; (B2) MobileNetV2 per-\textit{frame} + agregasi durasi; (B3) CNN--Transformer pada deret fitur geometris (mengacu pada \cite{Bouyer2026}).
+\item \textbf{Ablasi:} visual saja + GRU, geometris saja + GRU, dan fusi + GRU (usulan).
+\item \textbf{Protokol:} pembagian per subjek 70/15/15; evaluasi terpisah untuk kondisi siang, malam, dan berkacamata; uji lintas dataset NTHU-DDD $\rightarrow$ YawDD.
+\item \textbf{Metrik:} akurasi, F1 (macro), ROC-AUC, \textit{false alarm rate}, FPS, latensi per \textit{frame}, dan jumlah parameter.
+\end{itemize}
+
+% =====================================================================
+\begin{landscape}
+\section{Tabel \textit{Literature Review}}
+Tabel~\ref{tab:litrev} merangkum 16 publikasi (2023--2027) yang dikelompokkan per tema. Kolom keterbatasan diambil dari pengakuan penulis atau dari informasi yang \emph{tidak} dilaporkan pada abstrak.
+
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{c L{2.6cm} L{5.2cm} L{4.2cm} L{5.4cm} L{4.6cm}}
+\caption{\textit{Literature review} deteksi kantuk pengemudi}\label{tab:litrev}\\
+\toprule
+\textbf{No} & \textbf{Penulis (Tahun)} & \textbf{Metode / Data} & \textbf{Hasil Utama} & \textbf{Keterbatasan / Gap} & \textbf{Relevansi}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{No} & \textbf{Penulis (Tahun)} & \textbf{Metode / Data} & \textbf{Hasil Utama} & \textbf{Keterbatasan / Gap} & \textbf{Relevansi}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\rowcolor{tema}\multicolumn{6}{l}{\textbf{A. Visi komputer \textit{spatio-temporal} / \textit{hybrid}}}\\
+1 & Bouyer et al. (2026) \cite{Bouyer2026} & \textit{Keyframe} adaptif (histogram, \textit{chi-square}), MediaPipe Face Mesh (EAR, MAR, kedipan), \textit{hybrid} CNN--Transformer berbasis \textit{attention}; video Alert vs Drowsy. & Akurasi 97,5\%, F1 tinggi, \textit{false alarm rate} rendah. & Klasifikasi biner; abstrak tidak melaporkan latensi di perangkat \textit{embedded} maupun uji oklusi eksplisit. & Pembanding terdekat untuk fitur geometris + temporal; dijadikan \textit{baseline} B3.\\
+2 & Paul et al. (2026) \cite{Paul2026} & DRISTI: encoder ViT + LSTM + \textit{additive attention}, seleksi \textit{frame} dinamis; 3 kelas (Not/Transient/Drowsy). & Akurasi 89,9\%; Macro F1 91,2\%; Weighted F1 93,5\%; ROC-AUC 0,98/0,96/0,92. & ViT per \textit{frame} lebih berat daripada CNN ringan; kelas \textit{Transient} memiliki AUC terendah (0,92). & Bukti manfaat pemodelan temporal dan kelas transisi.\\
+3 & Mahapatra et al. (2026) \cite{Mahapatra2026} & CNN (spasial) + GRU (temporal) pada ekspresi wajah dan gerak mata; peringatan saat EAR rendah berkelanjutan; implementasi Raspberry Pi. & Modul deteksi kantuk telah diimplementasi dan dievaluasi; modul deteksi kecelakaan masih usulan. & Abstrak tidak menyajikan metrik kuantitatif maupun protokol evaluasi lintas subjek. & Arsitektur paling mirip (CNN + GRU + EAR) $\rightarrow$ pembeda harus jelas (lihat Bagian~\ref{sec:novelty}).\\
+4 & Li et al. (2026) \cite{Li2026} & DrowsyDG-Video: augmentasi \textit{landmark} multi-sudut, \textit{gradient reversal}, bobot sampel koreksi-diri; 3 dataset publik. & Unggul 5,3\% dan 2,7\% atas metode deteksi kantuk dan \textit{domain generalization} terbaru. & Pelatihan multi-komponen kompleks; tidak berfokus pada inferensi ringan di perangkat tepi. & Bukti masalah generalisasi lintas domain $\rightarrow$ dasar protokol evaluasi.\\
+\rowcolor{tema}\multicolumn{6}{l}{\textbf{B. Klasifikasi per-\textit{frame} dan sistem perangkat tepi}}\\
+5 & El-Nabi et al. (2025) \cite{El-Nabi2025} & CNN kustom + \textit{transfer learning}, seleksi ROI, ambang EAR 0,2; MRL Eye ($>$84.000 citra). & Akurasi 98,50\%; unggul atas VGG16/19, ResNet152, DenseNet201; diuji pada cahaya rendah, silau, dan oklusi. & Klasifikasi status mata per citra; keputusan kantuk memakai ambang EAR tetap. & Acuan dataset MRL dan ambang EAR awal (\textit{baseline} B1/B2).\\
+6 & Rajput et al. (2025) \cite{Rajput2025} & MobileNetV2 + \textit{transfer learning}/\textit{fine-tuning}; status mata terbuka/tertutup dari video kendaraan. & Akurasi 98,5\%. & Penulis menyebut kendala pencahayaan, kualitas kamera, dan kapasitas komputasi; tanpa pemodelan sekuens. & \textit{Backbone} cabang visual dan \textit{baseline} B2.\\
+7 & Venkateswarlu \& Chirra (2025) \cite{Venkateswarlu2025} & CNN (DenseNet121, VGG16/19, ResNet50) paralel dengan ViT; 4 kelas (Closed, Open, no\_yawn, yawn). & ResNet50\_ViT 99,76\% (Dataset-1); VGG19\_ViT 98,21\% (Dataset-2). & Dua cabang \textit{backbone} berat; evaluasi tingkat citra, bukan sekuens. & Contoh akurasi tinggi tanpa dimensi temporal dan efisiensi.\\
+8 & Caiza et al. (2026) \cite{Caiza2026} & YOLOv8 di Jetson Xavier NX + kamera IMX219; PERCLOS; notifikasi web dan Telegram. & mAP@0.5 0,676; \textit{recall} 0,67; akurasi kelas 0,92/0,93/0,74; 25--30 FPS, GPU $<$70\%. & Akurasi kelas mulut terbuka rendah (0,74); keputusan kantuk berbasis aturan PERCLOS. & Acuan target FPS di perangkat tepi dan PERCLOS.\\
+9 & Kanigoro \& Asdyo (2024) \cite{Kanigoro2024} & \textit{Facial landmark} + YOLOv5; WIDER FACE. & Nilai \textit{confidence} 0,71 (naik 23\%). & mAP@0.5 tidak membaik di atas $\sim$0,3 meski \textit{epoch} ditambah. & Mendukung pemakaian \textit{landmark} presisi (MediaPipe) dibanding detektor umum.\\
+10 & Asdyo et al. (2023) \cite{Asdyo2023} & \textit{Facial landmark} + LightGBM; model \textit{prototyping} 5 siklus. & Akurasi naik 21,8\% dari penelitian acuan; alarm suara 5 detik. & Prototipe PC; fitur per-\textit{frame} tanpa pemodelan sekuens. & Bukti fitur geometris efektif dengan model ringan.\\
+\rowcolor{tema}\multicolumn{6}{l}{\textbf{C. Multimodal dan fisiologis}}\\
+11 & Chew et al. (2024) \cite{Chew2024} & Dual-modal non-kontak: pengenalan wajah + detak jantung berbasis kamera (CNN, ResNet, DenseNet). & CNN unggul atas ResNet50, ResNet152v2, DenseNet; HR lebih rendah berkorelasi dengan kantuk. & Uji jalan hanya 6 partisipan. & Peluang pengayaan fitur detak jantung dari kamera.\\
+12 & Mora et al. (2026) \cite{Mora2026} & FSR, telemetri, EEG/ECG/EMG; regresi/ResNet + BiLSTM (\textit{forecasting} 7 menit); simulator, 30 pengemudi. & Deteksi 0,964; \textit{forecasting} 0,86; FSR saja 0,905. & Lingkungan simulator; sinyal fisiologis bersifat intrusif. & Kontras pendekatan intrusif; arah \textit{forecasting}.\\
+13 & You et al. (2027) \cite{You2027} & EEG $\rightarrow$ STFT $\rightarrow$ AVAE-RALSTM dengan optimasi MRV-SCO. & Akurasi 93,8\%; presisi 94,66\%. & EEG intrusif, tidak praktis untuk kendaraan harian. & Pembanding pendekatan fisiologis.\\
+14 & Ye et al. (2026) \cite{Ye2026} & Fusi kedipan, HR, \textit{Facial Action Units} + SVM; 12 partisipan, 7 hari. & \textit{Subject-independent}: F1 0,718; AUC 0,748; akurasi 0,680. & Konteks kantor bawah tanah (bukan berkendara); sampel kecil. & Bukti kinerja turun pada validasi lintas subjek.\\
+\rowcolor{tema}\multicolumn{6}{l}{\textbf{D. Tinjauan pustaka}}\\
+15 & Rabbi et al. (2026) \cite{Rabbi2026} & Tinjauan arsitektur CNN (VGGNet, ResNet, Inception V3) dan CNN ringan untuk komputasi tepi. & Mengidentifikasi isu bias data, \textit{overfitting}, dan keterbatasan komputasi. & Studi tinjauan (tanpa eksperimen baru). & Arah masa depan: model \textit{hybrid} dan fusi data multimodal.\\
+16 & Peker et al. (2026) \cite{Peker2026} & Tinjauan terstruktur sistem berbasis kendaraan, visi, fisiologis, dan \textit{hybrid}. & Kinerja dipengaruhi beban sensor, kondisi akuisisi, definisi referensi, dan protokol evaluasi. & Studi tinjauan. & Dasar perancangan protokol evaluasi.\\
+\midrule
+\rowcolor{kami} -- & \textbf{Penelitian ini} & \textit{Dual-branch}: MobileNetV2 (ROI mata) + EAR/MAR/kedipan $\rightarrow$ GRU; NTHU-DDD, YawDD, MRL Eye. & Target: F1, AUC, \textit{false alarm rate}, dan FPS dilaporkan per kondisi. & -- & Menjawab Gap 1--3 (Tabel~\ref{tab:gap}).\\
+\end{longtable}
+\normalsize
+
+\textbf{Sintesis.} Literatur kelompok B menunjukkan bahwa model per-\textit{frame} ringan mudah mencapai akurasi di atas 98\% pada satu dataset, tetapi keputusan kantuknya bergantung pada aturan ambang. Kelompok A menunjukkan tren pemodelan temporal dengan \textit{attention}, ViT, atau RNN yang lebih informatif tetapi lebih berat atau belum dilaporkan efisiensinya. Kelompok C menegaskan bahwa sinyal fisiologis akurat tetapi intrusif, sedangkan kelompok D menyoroti efisiensi perangkat tepi, bias data, dan protokol evaluasi sebagai tantangan utama.
+\end{landscape}
+
+% =====================================================================
+\section{Analisis Kritis Tiga Paper Terpilih}
+
+\subsection*{Paper 1 -- Bouyer et al. (2026) \cite{Bouyer2026}}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Temuan utama:} kombinasi ekstraksi \textit{keyframe} adaptif, fitur geometris MediaPipe Face Mesh (EAR, MAR, kedipan), dan \textit{hybrid} CNN--Transformer berbasis \textit{attention} mencapai akurasi 97,5\% dengan \textit{false alarm rate} rendah.
+\item \textbf{Gap yang diangkat:} pemrosesan seluruh \textit{frame} secara mentah menimbulkan redundansi komputasi, sedangkan fitur spasial statis tidak menangkap pola temporal jangka pendek maupun panjang.
+\item \textbf{Keterbatasan:} klasifikasi masih biner (belum ada fase \textit{transient}); abstrak tidak melaporkan uji oklusi berat maupun latensi di perangkat \textit{embedded}.
+\end{itemize}
+
+\subsection*{Paper 2 -- Paul et al. (2026) \cite{Paul2026}}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Temuan utama:} DRISTI (ViT + LSTM + \textit{additive attention} + seleksi \textit{frame} dinamis) mengenali tiga kondisi dengan Weighted F1 93,5\% dan ROC-AUC hingga 0,98.
+\item \textbf{Gap yang diangkat:} pendekatan konvolusional tradisional kurang mampu menangkap hubungan spasial global antararea wajah pada lingkungan dengan variabilitas tinggi dan sumber daya terbatas.
+\item \textbf{Keterbatasan:} \textit{backbone} ViT per \textit{frame} lebih berat daripada CNN ringan seperti MobileNetV2; akurasi keseluruhan 89,9\% dan AUC kelas \textit{Transient} 0,92 masih dapat ditingkatkan.
+\end{itemize}
+
+\subsection*{Paper 3 -- Li et al. (2026) \cite{Li2026}}
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{Temuan utama:} DrowsyDG-Video meningkatkan generalisasi lintas dataset sebesar 2,7--5,3\% melalui augmentasi \textit{landmark} geometris, pembelajaran adversarial, dan pembobotan sampel koreksi-diri.
+\item \textbf{Gap yang diangkat:} kinerja turun di dunia nyata karena perbedaan wajah antarindividu, perbedaan kamera/lingkungan, dan inkonsistensi pelabelan.
+\item \textbf{Keterbatasan:} pelatihan multi-komponen menambah kompleksitas dan sensitivitas hiperparameter; belum dioptimalkan untuk inferensi ringan di perangkat tepi.
+\end{itemize}
+
+% =====================================================================
+\section{\textit{Research Gap} Proyek}
+\begin{center}
+\small
+\begin{longtable}{L{3.4cm}L{6.0cm}L{5.2cm}}
+\caption{Pemetaan \textit{research gap}}\label{tab:gap}\\
+\toprule
+\textbf{Gap} & \textbf{Bukti dari Literatur} & \textbf{Jawaban Penelitian Ini}\\
+\midrule
+\textbf{G1.} Trade-off akurasi temporal vs efisiensi komputasi &
+Model temporal/\textit{hybrid} berbasis ViT lebih berat \cite{Paul2026,Venkateswarlu2025}; model ringan umumnya per-\textit{frame} dengan aturan ambang \cite{Rajput2025,El-Nabi2025,Caiza2026}; CNN ringan untuk perangkat tepi dibutuhkan \cite{Rabbi2026}. &
+MobileNetV2 + GRU (parameter kecil) dengan pelaporan FPS, latensi, dan jumlah parameter.\\
+\addlinespace
+\textbf{G2.} Fitur geometris belum difusikan secara terlatih dengan representasi visual dalam model temporal &
+EAR/PERCLOS umumnya dipakai sebagai aturan ambang \cite{El-Nabi2025,Caiza2026,Mahapatra2026} atau fitur per-\textit{frame} \cite{Asdyo2023}; \cite{Bouyer2026} memakai deret fitur geometris tanpa \textit{embedding} visual; fusi \textit{hybrid}/multimodal disarankan sebagai arah riset \cite{Rabbi2026}. &
+Fusi tingkat fitur (\textit{embedding} visual + EAR/MAR/kedipan) per \textit{frame} yang dipelajari GRU, diuji dengan ablasi.\\
+\addlinespace
+\textbf{G3.} Evaluasi belum ketat lintas subjek dan kondisi &
+Kinerja turun lintas domain \cite{Li2026} dan pada validasi \textit{subject-independent} \cite{Ye2026}; protokol evaluasi menghambat keterbandingan antarstudi \cite{Peker2026}; banyak hasil $>$98\% dilaporkan pada satu dataset \cite{Venkateswarlu2025,El-Nabi2025}. &
+Pembagian per subjek, evaluasi terpisah siang/malam/berkacamata (NTHU-DDD), dan uji lintas dataset ke YawDD.\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+\textbf{Pernyataan gap:} \emph{Dalam literatur yang dikaji, belum ditemukan sistem deteksi kantuk berbasis kamera yang sekaligus ringan, mempelajari fusi fitur geometris dan visual secara temporal, serta dievaluasi secara ketat lintas subjek dan kondisi pencahayaan/kacamata.}
+
+% =====================================================================
+\section{Kebaruan (\textit{Novelty})}\label{sec:novelty}
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Fusi terlatih dua cabang dalam model temporal ringan.} Berbeda dari \cite{Mahapatra2026} yang memakai EAR rendah sebagai pemicu peringatan dan dari \cite{Bouyer2026} yang hanya memodelkan deret fitur geometris, penelitian ini menggabungkan \textit{embedding} MobileNetV2 dengan EAR/MAR/kedipan pada setiap \textit{frame} sebelum dipelajari oleh GRU (menjawab G1--G2).
+\item \textbf{Protokol evaluasi yang ketat dan transparan:} validasi per subjek, evaluasi per kondisi (malam, berkacamata), uji lintas dataset, dan studi ablasi terhadap tiga \textit{baseline} (menjawab G3).
+\item \textbf{Pelaporan efisiensi setara akurasi:} FPS, latensi, dan jumlah parameter dilaporkan berdampingan dengan F1, AUC, dan \textit{false alarm rate}.
+\end{enumerate}
+\textit{Catatan kejujuran ilmiah:} setiap komponen (MobileNetV2, GRU, EAR/MAR, MediaPipe) bukan hal baru; kebaruan terletak pada kombinasi dan protokol evaluasinya. Ini termasuk kebaruan inkremental yang wajar untuk proyek penelitian.
+
+% =====================================================================
+\section{Kendala serta Langkah Penanganan}
+\begin{center}
+\small
+\begin{tabular}{cL{6.3cm}L{7.3cm}}
+\toprule
+\textbf{No} & \textbf{Kendala} & \textbf{Langkah Penanganan}\\
+\midrule
+1 & Protokol pelabelan berbeda antar-dataset (status mata saja vs perilaku utuh seperti menguap dan \textit{microsleep}). & Menetapkan taksonomi label terpadu: MRL untuk status mata (cabang visual), NTHU-DDD untuk label kantuk sekuens, YawDD untuk menguap vs berbicara.\\
+\addlinespace
+2 & Ukuran video mentah NTHU-DDD dan YawDD besar sehingga memperlambat unduhan dan prapemrosesan lokal. & Ekstraksi \textit{keyframe} dan pemotongan ROI wajah sebelum pelatihan; menyimpan deret fitur dan ROI saja.\\
+\addlinespace
+3 & Keterbatasan GPU lokal untuk melatih model \textit{spatio-temporal}. & Memakai Google Colab/Kaggle Notebook; menyimpan \textit{embedding} MobileNetV2 terlebih dahulu sehingga GRU dilatih pada fitur, bukan piksel.\\
+\addlinespace
+4 & Akses NTHU-DDD memerlukan permohonan ke pengelola. & Mengajukan permohonan minggu ini; cadangan: memakai YawDD dan dataset publik lain yang dipakai \cite{Li2026}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Rencana Kerja Minggu Berikutnya}
+\begin{center}
+\small
+\begin{tabular}{L{3.2cm}L{7.4cm}L{4cm}}
+\toprule
+\textbf{Target} & \textbf{Aktivitas Teknis} & \textbf{Luaran}\\
+\midrule
+Akuisisi \& eksplorasi dataset & Mengunduh MRL Eye, NTHU-DDD, dan YawDD; memeriksa distribusi kelas; membagi data per subjek (70/15/15). & Repositori dataset terstruktur dan statistik distribusi kelas.\\
+\addlinespace
+\textit{Pipeline} prapemrosesan & Skrip Python untuk deteksi 468 \textit{landmark} (MediaPipe Face Mesh), pemotongan ROI mata, serta deret waktu EAR, MAR, dan kedipan. & Skrip otomatis dan dataset fitur siap latih.\\
+\addlinespace
+\textit{Baseline} & Melatih MobileNetV2 per-\textit{frame} pada MRL Eye (B2) dan aturan EAR/PERCLOS (B1); membandingkan kondisi normal vs malam. & Kode \textit{baseline} dan metrik awal (akurasi, F1, FPS).\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{Kontribusi Anggota Kelompok}
+\begin{center}
+\small
+\begin{tabular}{L{4cm}L{11cm}}
+\toprule
+\textbf{Nama Anggota} & \textbf{Pembagian Tugas dan Kontribusi}\\
+\midrule
+Muhammad Ridho Rizqullah (20230140131) & Merumuskan topik dan latar belakang masalah, menyusun sintesis \textit{research gap}, menganalisis Paper Terpilih \cite{Bouyer2026} dan \cite{Paul2026}, serta mengoordinasikan penyusunan laporan.\\
+\addlinespace
+Muhammad Irfan Fauzi (20230140136) & Mencari dan mengkurasi 16 publikasi (2023--2027), menyusun tabel \textit{literature review} beserta metadata DOI, memverifikasi tautan dataset, merumuskan kendala dan rencana kerja, serta menganalisis Paper Terpilih \cite{Li2026}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\bibliographystyle{ieeetr}
+\bibliography{references}
+
+\end{document}

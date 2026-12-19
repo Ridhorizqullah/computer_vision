@@ -1,0 +1,144 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getWsStreamUrl } from "@/lib/apiClient";
+import type { ApiResponse, FramePredictionData } from "@/types/api";
+import type { ProbPoint } from "@/components/ProbabilityChart";
+
+export function useLiveStream() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const [isRunning, setIsRunning] = useState(false);
+  const [threshold, setThreshold] = useState(0.5);
+  const [emaAlpha, setEmaAlpha] = useState(0.35);
+  const [audioEnabled, setAudioEnabled] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [latest, setLatest] = useState<FramePredictionData | null>(null);
+  const [history, setHistory] = useState<ProbPoint[]>([]);
+
+  const playBeep = useCallback(() => {
+    try {
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.15);
+    } catch {
+      // Ignore if browser blocks audio before gesture
+    }
+  }, []);
+
+  const stop = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    if (wsRef.current) {
+      wsRef.current.close();
+      wsRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setIsRunning(false);
+  }, []);
+
+  const start = useCallback(async () => {
+    setError(null);
+    setHistory([]);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+
+      const ws = new WebSocket(getWsStreamUrl());
+      wsRef.current = ws;
+
+      ws.onmessage = (ev) => {
+        const msg: ApiResponse<FramePredictionData> = JSON.parse(ev.data);
+        if (msg.status === "success" && msg.data) {
+          const d = msg.data;
+          setLatest(d);
+          if (d.smoothed_probs) {
+            setHistory((prev) => [
+              ...prev.slice(-39),
+              { timestamp_s: d.timestamp_s, probs: d.smoothed_probs! },
+            ]);
+          }
+          if (d.is_alert_active && audioEnabled) {
+            playBeep();
+          }
+        }
+      };
+
+      ws.onerror = () => setError("Koneksi WebSocket ke backend gagal.");
+
+      const startTime = performance.now();
+      timerRef.current = window.setInterval(() => {
+        if (!videoRef.current || !canvasRef.current || ws.readyState !== WebSocket.OPEN) return;
+        const v = videoRef.current;
+        if (v.videoWidth === 0) return;
+
+        const maxW = 640;
+        const scale = Math.min(1, maxW / v.videoWidth);
+        const w = Math.round(v.videoWidth * scale);
+        const h = Math.round(v.videoHeight * scale);
+        canvasRef.current.width = w;
+        canvasRef.current.height = h;
+        const ctx = canvasRef.current.getContext("2d");
+        if (!ctx) return;
+        ctx.drawImage(v, 0, 0, w, h);
+
+        const b64 = canvasRef.current.toDataURL("image/jpeg", 0.75);
+        ws.send(
+          JSON.stringify({
+            image_b64: b64,
+            timestamp_s: (performance.now() - startTime) / 1000,
+            threshold,
+            ema_alpha: emaAlpha,
+          })
+        );
+      }, 150);
+
+      setIsRunning(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengakses kamera.");
+      stop();
+    }
+  }, [audioEnabled, emaAlpha, playBeep, stop, threshold]);
+
+  useEffect(() => stop, [stop]);
+
+  return {
+    videoRef,
+    canvasRef,
+    isRunning,
+    threshold,
+    setThreshold,
+    emaAlpha,
+    setEmaAlpha,
+    audioEnabled,
+    setAudioEnabled,
+    error,
+    latest,
+    history,
+    start,
+    stop,
+  };
+}
