@@ -56,6 +56,10 @@ export function useLiveStream() {
   const start = useCallback(async () => {
     setError(null);
     setHistory([]);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("Akses kamera diblokir browser pada HTTP non-localhost. Gunakan HTTPS (domain + Caddy) atau SSH tunnel ke localhost.");
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
