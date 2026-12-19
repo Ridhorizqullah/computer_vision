@@ -51,32 +51,53 @@ export function useLiveStream() {
     ctx.clearRect(0, 0, ov.width, ov.height);
     if (!d.face_detected) return;
 
-    const color =
-      d.predicted_class === "Yawning"
-        ? "#fb7185"
-        : d.predicted_class === "Talking"
-        ? "#fbbf24"
-        : "#34d399";
+    const items =
+      d.faces && d.faces.length > 0
+        ? d.faces.map((f) => ({
+            label: `#${f.face_index} ${f.predicted_class}`,
+            cls: f.predicted_class,
+            probs: f.probs,
+            bbox: f.mouth_bbox,
+            landmarks: f.mouth_landmarks,
+          }))
+        : [
+            {
+              label: d.predicted_class,
+              cls: d.predicted_class,
+              probs: d.smoothed_probs,
+              bbox: d.mouth_bbox,
+              landmarks: d.mouth_landmarks,
+            },
+          ];
 
-    if (d.mouth_bbox && d.mouth_bbox.length === 4) {
-      const [x1, y1, x2, y2] = d.mouth_bbox;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-      const p = d.smoothed_probs
-        ? Math.round(d.smoothed_probs[d.predicted_class as keyof typeof d.smoothed_probs] * 100)
-        : null;
-      ctx.fillStyle = color;
-      ctx.font = "bold 13px monospace";
-      ctx.fillText(p !== null ? `${d.predicted_class} ${p}%` : d.predicted_class, x1, Math.max(14, y1 - 6));
-    }
+    for (const item of items) {
+      const color =
+        item.cls === "Yawning"
+          ? "#fb7185"
+          : item.cls === "Talking"
+          ? "#fbbf24"
+          : "#34d399";
 
-    if (d.mouth_landmarks) {
-      ctx.fillStyle = "#38bdf8";
-      for (const [lx, ly] of d.mouth_landmarks) {
-        ctx.beginPath();
-        ctx.arc(lx, ly, 2, 0, Math.PI * 2);
-        ctx.fill();
+      if (item.bbox && item.bbox.length === 4) {
+        const [x1, y1, x2, y2] = item.bbox;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+        const p = item.probs
+          ? Math.round(item.probs[item.cls as keyof typeof item.probs] * 100)
+          : null;
+        ctx.fillStyle = color;
+        ctx.font = "bold 13px monospace";
+        ctx.fillText(p !== null ? `${item.label} ${p}%` : item.label, x1, Math.max(14, y1 - 6));
+      }
+
+      if (item.landmarks) {
+        ctx.fillStyle = "#38bdf8";
+        for (const [lx, ly] of item.landmarks) {
+          ctx.beginPath();
+          ctx.arc(lx, ly, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
   }, []);

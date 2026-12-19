@@ -46,6 +46,16 @@ class ClassProbs(BaseModel):
     Yawning: float
 
 
+class FacePrediction(BaseModel):
+    face_index: int
+    predicted_class: str
+    probs: ClassProbs
+    is_alert_active: bool
+    geom: GeomFeatures
+    mouth_bbox: Optional[List[int]] = None
+    mouth_landmarks: Optional[List[List[int]]] = None
+
+
 class FramePredictionData(BaseModel):
     timestamp_s: float
     face_detected: bool
@@ -56,6 +66,7 @@ class FramePredictionData(BaseModel):
     geom: Optional[GeomFeatures] = None
     mouth_bbox: Optional[List[int]] = None
     mouth_landmarks: Optional[List[List[int]]] = None
+    faces: Optional[List[FacePrediction]] = None
 
 
 class YawnEvent(BaseModel):

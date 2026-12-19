@@ -30,6 +30,16 @@ export interface GeomFeatures {
   mouth_box_ratio: number;
 }
 
+export interface FacePrediction {
+  face_index: number;
+  predicted_class: string;
+  probs: ClassProbs;
+  is_alert_active: boolean;
+  geom: GeomFeatures;
+  mouth_bbox?: number[];
+  mouth_landmarks?: [number, number][];
+}
+
 export interface FramePredictionData {
   timestamp_s: number;
   face_detected: boolean;
@@ -40,6 +50,7 @@ export interface FramePredictionData {
   geom?: GeomFeatures;
   mouth_bbox?: number[];
   mouth_landmarks?: [number, number][];
+  faces?: FacePrediction[];
 }
 
 export interface YawnEvent {

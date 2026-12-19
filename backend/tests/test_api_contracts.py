@@ -83,3 +83,36 @@ def test_ws_stream_inference(tmp_path):
         assert msg["data"]["face_detected"] is True
         assert msg["data"]["predicted_class"] == "Yawning"
         assert msg["data"]["is_alert_active"] is True
+
+
+def test_inference_service_multi_face():
+    from app.domain.contracts import GeomFeatures, LandmarkResult
+    from app.services.inference_service import InferenceService
+
+    class _TwoFaceExtractor:
+        def extract(self, rgb_frame):
+            return self.extract_all(rgb_frame)[0]
+
+        def extract_all(self, rgb_frame):
+            crop = np.zeros((112, 112, 3), dtype=np.uint8)
+            return [
+                LandmarkResult(
+                    face_detected=True,
+                    mouth_crop_rgb=crop,
+                    geom_features=GeomFeatures(mar_inner=0.1, mar_outer=0.2, mouth_box_ratio=0.3),
+                    mouth_bbox=[10, 10, 50, 50],
+                ),
+                LandmarkResult(
+                    face_detected=True,
+                    mouth_crop_rgb=crop,
+                    geom_features=GeomFeatures(mar_inner=0.6, mar_outer=0.7, mouth_box_ratio=0.8),
+                    mouth_bbox=[100, 10, 140, 50],
+                ),
+            ]
+
+    svc = InferenceService(_TwoFaceExtractor(), FakeInferenceEngine(yawn_prob=0.8))
+    res = svc.process_frame(np.zeros((120, 160, 3), dtype=np.uint8), timestamp_s=0.0)
+    assert res.face_detected is True
+    assert res.faces is not None and len(res.faces) == 2
+    assert res.faces[0].face_index == 1
+    assert res.faces[1].face_index == 2
