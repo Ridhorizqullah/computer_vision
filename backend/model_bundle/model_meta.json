@@ -1,0 +1,30 @@
+{
+  "architecture": "Fusion-MNV4-Geom",
+  "kind": "fusion",
+  "backbone": "mobilenetv4_conv_small.e2400_r224_in1k",
+  "classes": [
+    "Normal",
+    "Talking",
+    "Yawning"
+  ],
+  "input_size": 112,
+  "crop_scale_face": 0.6,
+  "imagenet_mean": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "imagenet_std": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "temporal_defaults": {
+    "ema_alpha": 0.35,
+    "yawn_prob_threshold": 0.5,
+    "min_event_s": 1.0,
+    "merge_gap_s": 1.0,
+    "alert_hold_s": 1.0
+  },
+  "cfg_hash": "679794dc"
+}
