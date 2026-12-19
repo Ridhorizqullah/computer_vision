@@ -88,6 +88,8 @@ export function useLiveStream() {
           if (d.is_alert_active && audioEnabled) {
             playBeep();
           }
+        } else if (msg.status === "error") {
+          setError(msg.message);
         }
       };
 
