@@ -5,9 +5,8 @@ import { fetchHealth } from "@/lib/apiClient";
 import type { HealthData } from "@/types/api";
 import { LiveMonitorContainer } from "@/features/live-monitor/LiveMonitorContainer";
 import { VideoAnalysisContainer } from "@/features/video-analysis/VideoAnalysisContainer";
-import { BenchmarkContainer } from "@/features/benchmarks/BenchmarkContainer";
 
-type Tab = "live" | "video" | "benchmarks";
+type Tab = "live" | "video";
 
 export default function HomePage() {
   const [tab, setTab] = useState<Tab>("live");
@@ -56,7 +55,6 @@ export default function HomePage() {
           [
             ["live", "Live Webcam"],
             ["video", "Analisis Video"],
-            ["benchmarks", "Benchmark Lintas-Domain"],
           ] as [Tab, string][]
         ).map(([key, label]) => (
           <button
@@ -76,7 +74,6 @@ export default function HomePage() {
       <section>
         {tab === "live" && <LiveMonitorContainer />}
         {tab === "video" && <VideoAnalysisContainer />}
-        {tab === "benchmarks" && <BenchmarkContainer />}
       </section>
     </main>
   );

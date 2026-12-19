@@ -50,4 +50,5 @@ class InferenceService:
             is_alert_active=alert_state.is_alert_active,
             geom=lm.geom_features,
             mouth_bbox=lm.mouth_bbox,
+            mouth_landmarks=lm.mouth_landmarks,
         )

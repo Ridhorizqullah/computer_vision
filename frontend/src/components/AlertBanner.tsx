@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import type { GeomFeatures } from "@/types/api";
+import type { ClassProbs, GeomFeatures } from "@/types/api";
 
 interface AlertBannerProps {
   predictedClass: string;
   isAlertActive: boolean;
   faceDetected: boolean;
   geom?: GeomFeatures;
+  probs?: ClassProbs;
 }
 
 const CLASS_STYLES: Record<string, string> = {
@@ -22,6 +23,7 @@ export function AlertBanner({
   isAlertActive,
   faceDetected,
   geom,
+  probs,
 }: AlertBannerProps) {
   const style = CLASS_STYLES[predictedClass] ?? CLASS_STYLES.NoFace;
 
@@ -42,6 +44,19 @@ export function AlertBanner({
           </div>
         )}
       </div>
+      {probs && (
+        <div className="mt-3 grid grid-cols-3 gap-2 text-xs font-mono">
+          <div className="rounded bg-slate-950/50 px-2.5 py-1.5 text-emerald-300">
+            Normal: {(probs.Normal * 100).toFixed(1)}%
+          </div>
+          <div className="rounded bg-slate-950/50 px-2.5 py-1.5 text-amber-300">
+            Talking: {(probs.Talking * 100).toFixed(1)}%
+          </div>
+          <div className="rounded bg-slate-950/50 px-2.5 py-1.5 text-rose-300">
+            Yawning: {(probs.Yawning * 100).toFixed(1)}%
+          </div>
+        </div>
+      )}
     </div>
   );
 }

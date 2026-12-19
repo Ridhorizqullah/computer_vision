@@ -1,4 +1,4 @@
-import type { ApiResponse, BenchmarkData, HealthData, VideoJobData } from "@/types/api";
+import type { ApiResponse, HealthData, VideoJobData } from "@/types/api";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000";
@@ -34,10 +34,5 @@ export async function fetchVideoJob(jobId: string): Promise<ApiResponse<VideoJob
   const res = await fetch(`${API_BASE_URL}/api/v1/videos/jobs/${jobId}`, {
     cache: "no-store",
   });
-  return res.json();
-}
-
-export async function fetchBenchmarks(): Promise<ApiResponse<BenchmarkData>> {
-  const res = await fetch(`${API_BASE_URL}/api/v1/benchmarks`, { cache: "no-store" });
   return res.json();
 }

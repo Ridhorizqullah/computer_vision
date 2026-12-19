@@ -8,6 +8,7 @@ import type { ProbPoint } from "@/components/ProbabilityChart";
 export function useLiveStream() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const overlayRef = useRef<HTMLCanvasElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const timerRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -34,6 +35,49 @@ export function useLiveStream() {
       osc.stop(ctx.currentTime + 0.15);
     } catch {
       // Ignore if browser blocks audio before gesture
+    }
+  }, []);
+
+  const drawOverlay = useCallback((d: FramePredictionData) => {
+    const ov = overlayRef.current;
+    const cap = canvasRef.current;
+    if (!ov || !cap || cap.width === 0 || cap.height === 0) return;
+    if (ov.width !== cap.width || ov.height !== cap.height) {
+      ov.width = cap.width;
+      ov.height = cap.height;
+    }
+    const ctx = ov.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, ov.width, ov.height);
+    if (!d.face_detected) return;
+
+    const color =
+      d.predicted_class === "Yawning"
+        ? "#fb7185"
+        : d.predicted_class === "Talking"
+        ? "#fbbf24"
+        : "#34d399";
+
+    if (d.mouth_bbox && d.mouth_bbox.length === 4) {
+      const [x1, y1, x2, y2] = d.mouth_bbox;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      const p = d.smoothed_probs
+        ? Math.round(d.smoothed_probs[d.predicted_class as keyof typeof d.smoothed_probs] * 100)
+        : null;
+      ctx.fillStyle = color;
+      ctx.font = "bold 13px monospace";
+      ctx.fillText(p !== null ? `${d.predicted_class} ${p}%` : d.predicted_class, x1, Math.max(14, y1 - 6));
+    }
+
+    if (d.mouth_landmarks) {
+      ctx.fillStyle = "#38bdf8";
+      for (const [lx, ly] of d.mouth_landmarks) {
+        ctx.beginPath();
+        ctx.arc(lx, ly, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }, []);
 
@@ -79,6 +123,7 @@ export function useLiveStream() {
         if (msg.status === "success" && msg.data) {
           const d = msg.data;
           setLatest(d);
+          drawOverlay(d);
           if (d.smoothed_probs) {
             setHistory((prev) => [
               ...prev.slice(-39),
@@ -134,6 +179,7 @@ export function useLiveStream() {
   return {
     videoRef,
     canvasRef,
+    overlayRef,
     isRunning,
     threshold,
     setThreshold,

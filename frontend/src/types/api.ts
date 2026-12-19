@@ -39,6 +39,7 @@ export interface FramePredictionData {
   is_alert_active: boolean;
   geom?: GeomFeatures;
   mouth_bbox?: number[];
+  mouth_landmarks?: [number, number][];
 }
 
 export interface YawnEvent {
@@ -66,11 +67,4 @@ export interface VideoJobData {
   error?: string;
   summary?: VideoSummary;
   annotated_video_url?: string;
-}
-
-export interface BenchmarkData {
-  available: boolean;
-  source: string | null;
-  rows: Record<string, string>[];
-  note?: string;
 }

@@ -9,6 +9,7 @@ export function LiveMonitorContainer() {
   const {
     videoRef,
     canvasRef,
+    overlayRef,
     isRunning,
     threshold,
     setThreshold,
@@ -28,6 +29,7 @@ export function LiveMonitorContainer() {
       <div className="space-y-4">
         <div className="relative aspect-video overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
           <video ref={videoRef} muted playsInline className="h-full w-full object-cover" />
+          <canvas ref={overlayRef} className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
           <canvas ref={canvasRef} className="hidden" />
           {!isRunning && (
             <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">
@@ -71,6 +73,7 @@ export function LiveMonitorContainer() {
           isAlertActive={latest?.is_alert_active ?? false}
           faceDetected={latest?.face_detected ?? false}
           geom={latest?.geom}
+          probs={latest?.smoothed_probs}
         />
 
         <ProbabilityChart points={history} threshold={threshold} />

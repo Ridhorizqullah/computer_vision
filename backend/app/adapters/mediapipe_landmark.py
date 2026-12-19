@@ -87,4 +87,5 @@ class MediaPipeFaceMeshAdapter:
                 mouth_box_ratio=round(mouth_box_ratio, 5),
             ),
             mouth_bbox=[x1, y1, x2, y2],
+            mouth_landmarks=[[int(round(p[0])), int(round(p[1]))] for p in mouth_pts],
         )

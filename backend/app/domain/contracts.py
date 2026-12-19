@@ -37,6 +37,7 @@ class LandmarkResult(BaseModel):
     mouth_crop_rgb: Any = Field(default=None, exclude=True)
     geom_features: Optional[GeomFeatures] = None
     mouth_bbox: Optional[List[int]] = None  # [x1, y1, x2, y2] in original frame
+    mouth_landmarks: Optional[List[List[int]]] = None  # [[x, y], ...] lip landmarks
 
 
 class ClassProbs(BaseModel):
@@ -54,6 +55,7 @@ class FramePredictionData(BaseModel):
     is_alert_active: bool
     geom: Optional[GeomFeatures] = None
     mouth_bbox: Optional[List[int]] = None
+    mouth_landmarks: Optional[List[List[int]]] = None
 
 
 class YawnEvent(BaseModel):
