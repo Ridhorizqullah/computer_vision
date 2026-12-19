@@ -1,15 +1,32 @@
 services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - SITE_ADDRESS=${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+
   backend:
     build: ./backend
     restart: unless-stopped
-    ports:
-      - "8000:8000"
+    expose:
+      - "8000"
     environment:
       - APP_ENV=production
-      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost}
       - MODEL_BUNDLE_DIR=/app/model_bundle
       - STORAGE_DIR=/app/storage
       - ALLOW_DEMO_FALLBACK=${ALLOW_DEMO_FALLBACK:-true}
+      - UPLOAD_RATE_LIMIT_PER_MIN=${UPLOAD_RATE_LIMIT_PER_MIN:-5}
     volumes:
       - ./backend/model_bundle:/app/model_bundle:ro
       - ./backend/storage:/app/storage
@@ -18,9 +35,13 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost}
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    expose:
+      - "3000"
     depends_on:
       - backend
+
+volumes:
+  caddy_data:
+  caddy_config:

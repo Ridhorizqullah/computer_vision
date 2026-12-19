@@ -15,6 +15,7 @@ class Settings:
     max_upload_bytes: int
     job_ttl_seconds: int
     allow_demo_fallback: bool
+    upload_rate_limit_per_min: int
 
 
 def load_settings() -> Settings:
@@ -31,4 +32,5 @@ def load_settings() -> Settings:
         max_upload_bytes=max_mb * 1024 * 1024,
         job_ttl_seconds=int(os.getenv("JOB_TTL_SECONDS", "3600")),
         allow_demo_fallback=os.getenv("ALLOW_DEMO_FALLBACK", "true").lower() == "true",
+        upload_rate_limit_per_min=int(os.getenv("UPLOAD_RATE_LIMIT_PER_MIN", "5")),
     )

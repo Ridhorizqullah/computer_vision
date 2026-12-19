@@ -20,6 +20,7 @@ def _make_test_client(tmp_path) -> TestClient:
         max_upload_bytes=10 * 1024 * 1024,
         job_ttl_seconds=3600,
         allow_demo_fallback=True,
+        upload_rate_limit_per_min=5,
     )
     extractor = FakeLandmarkExtractor()
     engine = FakeInferenceEngine(yawn_prob=0.85)
@@ -55,6 +56,18 @@ def test_upload_rejects_invalid_extension(tmp_path):
     body = res.json()
     assert body["status"] == "error"
     assert body["errors"][0]["field"] == "file"
+
+
+def test_upload_rejects_spoofed_mp4_header(tmp_path):
+    client = _make_test_client(tmp_path)
+    res = client.post(
+        "/api/v1/videos/analyze",
+        files={"file": ("fake.mp4", b"not_a_real_mp4_payload_12345", "video/mp4")},
+    )
+    assert res.status_code == 400
+    body = res.json()
+    assert body["status"] == "error"
+    assert body["message"] == "Invalid video signature"
 
 
 def test_ws_stream_inference(tmp_path):

@@ -15,6 +15,7 @@ def create_app(
     container_override: Optional[AppContainer] = None,
 ) -> FastAPI:
     cfg = settings or load_settings()
+    is_prod = cfg.app_env.lower() == "production"
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -24,7 +25,14 @@ def create_app(
             app.state.container = build_container(cfg)
         yield
 
-    app = FastAPI(title="Driver Yawning Detection API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Driver Yawning Detection API",
+        version="1.0.0",
+        docs_url=None if is_prod else "/docs",
+        redoc_url=None if is_prod else "/redoc",
+        openapi_url=None if is_prod else "/openapi.json",
+        lifespan=lifespan,
+    )
 
     if container_override is not None:
         app.state.container = container_override
@@ -33,7 +41,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=cfg.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
+        allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )
 
@@ -53,7 +61,7 @@ def create_app(
     @app.get("/")
     def root():
         return ok(
-            data={"docs": "/docs", "health": "/api/v1/health"},
+            data={"health": "/api/v1/health"},
             message="Driver Yawning Detection API",
         )
 
