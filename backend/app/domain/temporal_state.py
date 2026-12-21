@@ -18,24 +18,28 @@ class TemporalAlertStateMachine:
 
     def __init__(
         self,
-        ema_alpha: float = 0.35,
-        yawn_prob_threshold: float = 0.5,
+        ema_alpha: float = 0.25,
+        yawn_prob_threshold: float = 0.7,
         alert_hold_s: float = 1.0,
         min_event_s: float = 1.5,
         merge_gap_s: float = 1.0,
+        min_sustained_s: float = 1.0,
     ) -> None:
         self.ema_alpha = ema_alpha
         self.yawn_prob_threshold = yawn_prob_threshold
         self.alert_hold_s = alert_hold_s
         self.min_event_s = min_event_s
         self.merge_gap_s = merge_gap_s
+        self.min_sustained_s = min_sustained_s
 
         self._ema: Optional[Tuple[float, float, float]] = None
+        self._yawn_start_ts: Optional[float] = None
         self._last_above_ts: Optional[float] = None
         self._history: List[Tuple[float, float]] = []  # (timestamp_s, smoothed_yawn_prob)
 
     def reset(self) -> None:
         self._ema = None
+        self._yawn_start_ts = None
         self._last_above_ts = None
         self._history.clear()
 
@@ -60,17 +64,24 @@ class TemporalAlertStateMachine:
         smoothed = ClassProbs(Normal=s_norm, Talking=s_talk, Yawning=s_yawn)
         self._history.append((timestamp_s, s_yawn))
 
+        sustained_yawn = False
         if s_yawn >= thr:
-            self._last_above_ts = timestamp_s
-            is_alert = True
-        elif self._last_above_ts is not None and (timestamp_s - self._last_above_ts) <= self.alert_hold_s:
-            is_alert = True
+            if self._yawn_start_ts is None:
+                self._yawn_start_ts = timestamp_s
+            if (timestamp_s - self._yawn_start_ts) >= self.min_sustained_s:
+                sustained_yawn = True
+                self._last_above_ts = timestamp_s
+                is_alert = True
+            else:
+                is_alert = self._last_above_ts is not None and (timestamp_s - self._last_above_ts) <= self.alert_hold_s
         else:
-            is_alert = False
+            self._yawn_start_ts = None
+            is_alert = self._last_above_ts is not None and (timestamp_s - self._last_above_ts) <= self.alert_hold_s
 
-        if s_yawn >= thr:
+        if sustained_yawn:
             pred = "Yawning"
-        elif s_talk >= s_norm:
+        elif s_talk >= s_norm or s_yawn >= thr:
+            # Brief mouth opening (< min_sustained_s) is treated as Talking, not Yawning
             pred = "Talking"
         else:
             pred = "Normal"

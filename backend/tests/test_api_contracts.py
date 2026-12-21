@@ -81,8 +81,9 @@ def test_ws_stream_inference(tmp_path):
         msg = ws.receive_json()
         assert msg["status"] == "success"
         assert msg["data"]["face_detected"] is True
-        assert msg["data"]["predicted_class"] == "Yawning"
-        assert msg["data"]["is_alert_active"] is True
+        # Single frame (< min_sustained_s) does not trigger Yawning alert immediately
+        assert msg["data"]["predicted_class"] == "Talking"
+        assert msg["data"]["is_alert_active"] is False
 
 
 def test_inference_service_multi_face():

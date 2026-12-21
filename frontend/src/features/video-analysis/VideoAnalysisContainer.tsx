@@ -7,8 +7,8 @@ import { EventTimeline } from "@/components/EventTimeline";
 
 export function VideoAnalysisContainer() {
   const [file, setFile] = useState<File | null>(null);
-  const [threshold, setThreshold] = useState(0.5);
-  const [emaAlpha, setEmaAlpha] = useState(0.35);
+  const [threshold, setThreshold] = useState(0.7);
+  const [emaAlpha, setEmaAlpha] = useState(0.25);
   const [job, setJob] = useState<VideoJobData | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

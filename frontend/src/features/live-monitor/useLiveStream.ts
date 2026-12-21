@@ -14,8 +14,8 @@ export function useLiveStream() {
   const streamRef = useRef<MediaStream | null>(null);
 
   const [isRunning, setIsRunning] = useState(false);
-  const [threshold, setThreshold] = useState(0.5);
-  const [emaAlpha, setEmaAlpha] = useState(0.35);
+  const [threshold, setThreshold] = useState(0.7);
+  const [emaAlpha, setEmaAlpha] = useState(0.25);
   const [audioEnabled, setAudioEnabled] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [latest, setLatest] = useState<FramePredictionData | null>(null);

@@ -43,8 +43,8 @@ async def analyze_video(
     request: Request,
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
-    threshold: float = Form(0.5),
-    ema_alpha: float = Form(0.35),
+    threshold: float = Form(0.7),
+    ema_alpha: float = Form(0.25),
     container: AppContainer = Depends(get_container),
 ):
     client_ip = request.client.host if request.client else "unknown"
