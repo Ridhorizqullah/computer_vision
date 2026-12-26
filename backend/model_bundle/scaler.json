@@ -2,61 +2,17 @@
   "all_geom_features": [
     "mar_inner",
     "mar_outer",
-    "mouth_box_ratio",
-    "jawOpen",
-    "mouthClose",
-    "mouthFunnel",
-    "mouthPucker",
-    "mouthLowerDownLeft",
-    "mouthLowerDownRight",
-    "mouthUpperUpLeft",
-    "mouthUpperUpRight",
-    "mouthStretchLeft",
-    "mouthStretchRight"
+    "mouth_box_ratio"
   ],
   "mean": [
-    0.145400732755661,
-    0.4790891408920288,
-    0.5025931000709534,
-    0.07888711988925934,
-    0.0020946646109223366,
-    0.006777720060199499,
-    0.01645607128739357,
-    0.05385255813598633,
-    0.05870634317398071,
-    0.030927706509828568,
-    0.04648471251130104,
-    0.02543823793530464,
-    0.06368458271026611
+    0.0,
+    0.0,
+    0.0
   ],
   "std": [
-    0.22920630872249603,
-    0.23697151243686676,
-    0.18947823345661163,
-    0.1750718057155609,
-    0.005285604856908321,
-    0.017646612599492073,
-    0.0610303059220314,
-    0.12951546907424927,
-    0.13626566529273987,
-    0.10066711902618408,
-    0.13152983784675598,
-    0.040322598069906235,
-    0.09964898973703384
+    1.0,
+    1.0,
+    1.0
   ],
-  "active_geom_features": [
-    "mar_inner",
-    "mar_outer",
-    "mouth_box_ratio",
-    "jawOpen",
-    "mouthClose",
-    "mouthFunnel",
-    "mouthPucker",
-    "mouthLowerDownLeft",
-    "mouthLowerDownRight",
-    "mouthUpperUpLeft",
-    "mouthUpperUpRight",
-    "mouthStretchLeft",
-    "mouthStretchRight"
-  ]
+  "active_geom_features": []
 }

@@ -49,6 +49,7 @@ class OnnxInferenceAdapter:
             scaler = json.load(f)
 
         self._session = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+        self._input_names = [inp.name for inp in self._session.get_inputs()]
         self._mean = np.array(scaler["mean"], dtype=np.float32)
         self._std = np.array(scaler["std"], dtype=np.float32)
         self._all_geom_features = scaler.get("all_geom_features", self._all_geom_features)
@@ -100,8 +101,10 @@ class OnnxInferenceAdapter:
             return ClassProbs(Normal=0.82, Talking=0.13, Yawning=0.05)
 
         img_tensor = self._preprocess_image(mouth_crop_rgb)
-        geom_tensor = self._preprocess_geom(geom)
-        logits = self._session.run(["logits"], {"img": img_tensor, "geom": geom_tensor})[0][0]
+        feeds = {"img": img_tensor}
+        if "geom" in getattr(self, "_input_names", ["img", "geom"]):
+            feeds["geom"] = self._preprocess_geom(geom)
+        logits = self._session.run(["logits"], feeds)[0][0]
         exp_l = np.exp(logits - np.max(logits))
         probs = exp_l / np.sum(exp_l)
         return ClassProbs(

@@ -1,7 +1,7 @@
 {
-  "architecture": "Fusion-MNV4-Geom",
-  "kind": "fusion",
-  "backbone": "mobilenetv4_conv_small.e2400_r224_in1k",
+  "architecture": "MobileNetV2",
+  "kind": "vision",
+  "backbone": "mobilenetv2_100",
   "classes": [
     "Normal",
     "Talking",
@@ -20,9 +20,9 @@
     1.0
   ],
   "temporal_defaults": {
-    "ema_alpha": 0.35,
-    "yawn_prob_threshold": 0.5,
-    "min_event_s": 1.0,
+    "ema_alpha": 0.25,
+    "yawn_prob_threshold": 0.7,
+    "min_event_s": 1.5,
     "merge_gap_s": 1.0,
     "alert_hold_s": 1.0
   },
